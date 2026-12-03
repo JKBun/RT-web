@@ -7,6 +7,12 @@ import {
   Menu, X, Calendar, Users, Award, Mail, Phone, MapPin, Facebook, Instagram, Linkedin, ArrowRight, Play, Pause, Volume2, VolumeX, Shield, Compass, Globe, HeartHandshake, UserPlus, Eye, EyeOff, Clock, CheckCircle2, ChevronRight, Send, Search, Copy, Check, Download, Sparkles, FileText, Plus, Trash2, LogOut, FileSpreadsheet, UserCheck, RefreshCw, Camera, AlertTriangle, Ban, Key, Lock, BookOpen, PenTool
 } from 'lucide-react';
 
+const API_BASE =
+  process.env.REACT_APP_API_ENDPOINT ||
+  (typeof window !== 'undefined' && window.location.hostname === 'localhost' && window.location.port === '3000'
+    ? 'http://localhost:5000/api'
+    : '/api');
+
 const INITIAL_UPCOMING_EVENTS = [
   {
     id: 1,
@@ -295,8 +301,8 @@ const RotaractWebsite = () => {
   const [showMemberDashboard, setShowMemberDashboard] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [adminTab, setAdminTab] = useState('overview');
-  const [loginEmail, setLoginEmail] = useState('vp@rt-nibm.org');
-  const [loginPassword, setLoginPassword] = useState('admin123');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [eventsList, setEventsList] = useState(INITIAL_UPCOMING_EVENTS);
   const [adminPassesList, setAdminPassesList] = useState(INITIAL_ADMIN_PASSES);
   const [volunteerReviewList, setVolunteerReviewList] = useState(INITIAL_VOLUNTEER_REVIEWS);
@@ -435,7 +441,7 @@ const RotaractWebsite = () => {
   // Initial Fetch: Gallery, Cancelled Passes Archive & Unapproved Candidate Log with fast timeout guard
   const fetchGallery = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/gallery', { signal: AbortSignal.timeout(1200) });
+      const res = await fetch(`${API_BASE}/gallery`, { signal: AbortSignal.timeout(1200) });
       const data = await res.json();
       if (data.success && data.gallery && data.gallery.length > 0) {
         setGalleryImages(data.gallery);
@@ -445,7 +451,7 @@ const RotaractWebsite = () => {
 
   const fetchCancelledPasses = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/registrations/cancelled-passes', { signal: AbortSignal.timeout(1200) });
+      const res = await fetch(`${API_BASE}/registrations/cancelled-passes`, { signal: AbortSignal.timeout(1200) });
       const data = await res.json();
       if (data.success && data.cancelledPasses) {
         setCancelledPassesList(data.cancelledPasses);
@@ -455,7 +461,7 @@ const RotaractWebsite = () => {
 
   const fetchUnapprovedEmails = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/auth/unapproved-emails', { signal: AbortSignal.timeout(1200) });
+      const res = await fetch(`${API_BASE}/auth/unapproved-emails`, { signal: AbortSignal.timeout(1200) });
       const data = await res.json();
       if (data.success && data.unapprovedEmails) {
         setUnapprovedEmailsList(data.unapprovedEmails);
@@ -710,7 +716,7 @@ const RotaractWebsite = () => {
     setRegSubmittedSuccess(true);
 
     try {
-      await fetch('http://localhost:5000/api/auth/register', {
+      await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -737,7 +743,7 @@ const RotaractWebsite = () => {
       off => off.email.toLowerCase() === email || off.id === email || off.role.toLowerCase().replace(/\s+/g, '') === email
     );
 
-    if (matchedOfficer && (password === matchedOfficer.password || password === 'admin123' || password === 'password123' || password === 'rotaract2026')) {
+    if (matchedOfficer && password === matchedOfficer.password) {
       setCurrentUser(matchedOfficer);
       setShowLoginModal(false);
       setAdminTab(matchedOfficer.primaryTab || 'overview');
@@ -748,7 +754,7 @@ const RotaractWebsite = () => {
     // 2. Check General Members Roster in Local State
     const localMember = membersList.find(m => m.email.toLowerCase() === email);
     if (localMember) {
-      if (password !== localMember.password && password !== 'member123' && password !== 'admin123' && password !== 'password123') {
+      if (password !== localMember.password) {
         setAuthError('Invalid email or password credentials.');
         return;
       }
@@ -772,7 +778,7 @@ const RotaractWebsite = () => {
 
     // 3. MySQL Backend API Authentication
     try {
-      const res = await fetch('http://localhost:5000/api/auth/login', {
+      const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -815,15 +821,6 @@ const RotaractWebsite = () => {
       }
     } catch (err) {}
 
-    // 4. Default Fallback Check
-    if (email === 'member@rt-nibm.org') {
-      const fallbackActive = membersList[0];
-      setCurrentUser(fallbackActive);
-      setShowLoginModal(false);
-      setShowMemberDashboard(true);
-      return;
-    }
-
     setAuthError('Invalid credentials. Please check your email and password.');
   };
 
@@ -846,7 +843,7 @@ const RotaractWebsite = () => {
     setPwLoading(true);
 
     try {
-      const res = await fetch('http://localhost:5000/api/auth/change-password', {
+      const res = await fetch(`${API_BASE}/auth/change-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1135,7 +1132,7 @@ const RotaractWebsite = () => {
     }));
 
     try {
-      await fetch('http://localhost:5000/api/auth/approve-member', {
+      await fetch(`${API_BASE}/auth/approve-member`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, approverName: approver })
@@ -1153,7 +1150,7 @@ const RotaractWebsite = () => {
     }));
 
     try {
-      await fetch('http://localhost:5000/api/auth/reject-member', {
+      await fetch(`${API_BASE}/auth/reject-member`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, reason: 'Declined by Executive Committee' })
@@ -1187,7 +1184,7 @@ const RotaractWebsite = () => {
     setNewHoursNote('');
 
     try {
-      await fetch('http://localhost:5000/api/auth/update-hours', {
+      await fetch(`${API_BASE}/auth/update-hours`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1319,7 +1316,7 @@ const RotaractWebsite = () => {
   const handleReviewReRegistration = async (id, action, comment = '') => {
     const reviewer = currentUser?.name ? `${currentUser.name} (${currentUser.role})` : 'Executive Board';
     try {
-      const res = await fetch('http://localhost:5000/api/registrations/review-reregistration', {
+      const res = await fetch(`${API_BASE}/registrations/review-reregistration`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, action, reviewerName: reviewer, comment })
@@ -1343,7 +1340,7 @@ const RotaractWebsite = () => {
     setGallerySubmitting(true);
     try {
       const uploader = currentUser?.name ? `${currentUser.name} (${currentUser.role})` : 'Executive Board';
-      const res = await fetch('http://localhost:5000/api/gallery', {
+      const res = await fetch(`${API_BASE}/gallery`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1373,7 +1370,7 @@ const RotaractWebsite = () => {
   const handleDeleteGalleryImage = async (id) => {
     if (!window.confirm('Are you sure you want to remove this image from the gallery?')) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/gallery/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${API_BASE}/gallery/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
         fetchGallery();
@@ -1385,7 +1382,7 @@ const RotaractWebsite = () => {
     e.preventDefault();
     setReregistrationSubmitting(true);
     try {
-      const res = await fetch('http://localhost:5000/api/registrations/request-reregistration', {
+      const res = await fetch(`${API_BASE}/registrations/request-reregistration`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1419,7 +1416,7 @@ const RotaractWebsite = () => {
     let blockedBy48HourRule = false;
 
     try {
-      const response = await fetch('http://localhost:5000/api/registrations/cancel', {
+      const response = await fetch(`${API_BASE}/registrations/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ passCode: activityId })
@@ -1476,7 +1473,7 @@ const RotaractWebsite = () => {
     // LIVE MYSQL DATABASE PERSISTENCE (phpMyAdmin XAMPP)
     try {
       if (formType === 'Event Registration') {
-        const response = await fetch('http://localhost:5000/api/registrations', {
+        const response = await fetch(`${API_BASE}/registrations`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1516,7 +1513,7 @@ const RotaractWebsite = () => {
           console.log(' [MySQL] Saved event registration to event_registrations table in phpMyAdmin:', data.pass);
         }
       } else if (formType === 'Membership Application' || formType === 'Project Volunteer') {
-        await fetch('http://localhost:5000/api/volunteer/log', {
+        await fetch(`${API_BASE}/volunteer/log`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -5133,70 +5130,6 @@ const RotaractWebsite = () => {
             {authModalTab === 'signin' && (
               <div className="overflow-y-auto pr-1 space-y-4">
                 
-                {/* Quick Officer Demo Selection */}
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                      Quick Officer Select (One-Click Demo Fill)
-                    </span>
-                    <span className="text-[10px] text-[#A6192E] font-bold">Password: admin123</span>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                    {executiveAccounts.slice(0, 4).map((off) => {
-                      const isSelected = loginEmail === off.email;
-                      return (
-                        <button
-                          type="button"
-                          key={off.id}
-                          onClick={() => {
-                            setLoginEmail(off.email);
-                            setLoginPassword(off.password);
-                            setAuthError('');
-                          }}
-                          className={`p-2 rounded-lg text-left transition border ${
-                            isSelected
-                              ? 'bg-[#4B0082] text-white border-[#4B0082] shadow-[0_0_15px_rgba(122,59,158,0.35)]'
-                              : 'bg-white hover:bg-purple-50 text-slate-700 border-slate-200 hover:border-purple-200'
-                          }`}
-                        >
-                          <p className="text-[11px] font-black truncate">{off.role}</p>
-                          <p className={`text-[9px] truncate ${isSelected ? 'text-purple-200' : 'text-slate-400'}`}>
-                            {off.name.replace('Rtr. ', '')}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* General Member Demo Quick-Fill */}
-                  <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between text-[11px]">
-                    <span className="text-slate-500 font-semibold">General Member Demo:</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLoginEmail('member@rt-nibm.org');
-                        setLoginPassword('member123');
-                        setAuthError('');
-                      }}
-                      className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold hover:bg-emerald-100"
-                    >
-                      Active Member (18.5 hrs)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLoginEmail('kasun.jayasuriya@gmail.com');
-                        setLoginPassword('member123');
-                        setAuthError('');
-                      }}
-                      className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold hover:bg-amber-100"
-                    >
-                      Pending Member (3000 LKR Due)
-                    </button>
-                  </div>
-                </div>
-
                 {/* Login Form */}
                 <form onSubmit={handleLoginSubmit} className="space-y-3.5">
                   <div>
@@ -5208,7 +5141,7 @@ const RotaractWebsite = () => {
                       required
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
-                      placeholder="e.g. vp@rt-nibm.org or member@rt-nibm.org"
+                      placeholder="Enter your email address"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-[#00205B]"
                     />
                   </div>
@@ -5222,7 +5155,7 @@ const RotaractWebsite = () => {
                       required
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder="admin123 or member123"
+                      placeholder="Enter your password"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-[#00205B]"
                     />
                   </div>
