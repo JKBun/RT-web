@@ -25,12 +25,16 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// 2. Serve Static Photos & Assets with browser cache optimization
+// 2. Serve Static Photos & Compiled Frontend with browser cache optimization
 app.use('/photos', express.static(path.join(__dirname, 'photos'), { maxAge: '1d', etag: true }));
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d', etag: true }));
+
+// Serve compiled React production build first
 if (fs.existsSync(path.join(__dirname, 'build'))) {
   app.use(express.static(path.join(__dirname, 'build'), { maxAge: '1d', etag: true }));
 }
+
+// Serve public assets (photos, media) without serving public/index.html (uncompiled template)
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d', etag: true, index: false }));
 
 // 3. Mount MVC API Routes (from controllers/routes/)
 app.use('/api/auth', require('./controllers/routes/authRoutes'));
